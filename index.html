@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+</head>
+<body>
+<title>Champaign Weather</title>
+<meta name="claude:search" content="A live personal weather station page for Champaign, Illinois. Shows current temperature, wind compass, humidity, rain totals, UV and solar readings from an Ambient Weather station, plus the National Weather Service hourly and seven-day forecast. Elegant, responsive, light and dark themes; similar to Saratoga-Weather or Milton Weather pages.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Manrope:wght@400;500;600;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/js/all.min.js"></script>
+<style>
+/* Layout: one calm column on phones; on desktop a hero over an auto-fit tile grid, then hourly strip and 7-day list. Sky glow behind the hero shifts hue with the temperature. */
+:root{
+  --bg:#e8eff5; --card:#ffffffd9; --solid:#ffffff; --line:#0e1b2a17;
+  --ink:#0e1b2a; --ink2:#4b5f73; --accent:#1b6d88; --accent-soft:#1b6d8820;
+  --hue:205; --gl:82%; --warn:#a96a12; --ok:#2b7a50;
+  --shadow:0 14px 34px -16px #0f2a4440;
+  --display:'Instrument Serif',Georgia,'Times New Roman',serif;
+  --body:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --glow:hsl(var(--hue) 70% var(--gl));
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#09121b; --card:#122030d9; --solid:#122030; --line:#e8f0f71c;
+    --ink:#e9f1f8; --ink2:#95aabd; --accent:#7ec9dd; --accent-soft:#7ec9dd22;
+    --gl:26%; --warn:#e2b24c; --ok:#6fcf97; --shadow:0 16px 36px -16px #000c; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#09121b; --card:#122030d9; --solid:#122030; --line:#e8f0f71c;
+  --ink:#e9f1f8; --ink2:#95aabd; --accent:#7ec9dd; --accent-soft:#7ec9dd22;
+  --gl:26%; --warn:#e2b24c; --ok:#6fcf97; --shadow:0 16px 36px -16px #000c; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; font-family:var(--body); color:var(--ink); font-size:15px; line-height:1.5;
+  background:radial-gradient(1100px 520px at 50% -140px,var(--glow),transparent 72%),var(--bg);
+  background-repeat:no-repeat; min-height:100vh;
+  padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:20px 40px; transition:background .6s;
+}
+.wrap{max-width:1160px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1,h2,h3,p{margin:0}
+.num{font-variant-numeric:tabular-nums}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand .logo{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-size:19px;flex:none}
+.brand h1{font-family:var(--display);font-weight:400;font-size:1.7rem;line-height:1.1;letter-spacing:.2px}
+.brand p{color:var(--ink2);font-size:.82rem}
+.status{display:flex;align-items:center;gap:8px}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:.78rem;font-weight:600;color:var(--ink2);white-space:nowrap}
+.pill i{font-size:.55rem}
+.pill.live i{color:var(--ok);animation:pulse 2s infinite}
+.pill.stale i,.pill.snap i{color:var(--warn)}
+@keyframes pulse{50%{opacity:.35}}
+.icon-btn{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink2);cursor:pointer;display:grid;place-items:center;font-size:.85rem;transition:transform .3s,color .2s}
+.icon-btn:hover{color:var(--accent)} .icon-btn.spin svg{animation:spin .8s linear infinite}
+.icon-btn:focus-visible,summary:focus-visible,.retry:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:20px;min-width:0}
+.card h2{font-size:.74rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2);display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.card h2 i{color:var(--accent)}
+
+.hero{display:grid;grid-template-columns:1.25fr 1fr;gap:24px;padding:26px 28px}
+.hero-main{display:flex;align-items:center;gap:22px;min-width:0}
+.hero-ico{font-size:clamp(3rem,9vw,4.6rem);color:var(--accent);line-height:1}
+.temp{font-family:var(--display);font-size:clamp(4.6rem,15vw,8rem);line-height:.9;letter-spacing:-.02em;display:flex;align-items:flex-start}
+.temp sup{font-size:.34em;margin-top:.14em;margin-left:.04em;color:var(--ink2)}
+.cond{font-size:1.05rem;font-weight:600;margin-top:6px}
+.feels{color:var(--ink2);font-size:.88rem}
+.hero-side{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:center}
+.kv{padding:12px 14px;border-radius:16px;background:var(--accent-soft);min-width:0}
+.kv span{display:block;font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2)}
+.kv b{display:block;font-size:1.3rem;font-weight:600;margin-top:2px;overflow-wrap:anywhere}
+.kv small{font-size:.78rem;color:var(--ink2);font-weight:500}
+
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+.big{font-family:var(--display);font-size:2.9rem;line-height:1}
+.big small{font-family:var(--body);font-size:.9rem;color:var(--ink2);margin-left:4px;font-weight:500}
+.rows{display:grid;gap:8px;margin-top:14px}
+.row{display:flex;justify-content:space-between;gap:10px;font-size:.88rem;padding-top:8px;border-top:1px solid var(--line)}
+.row span{color:var(--ink2)} .row b{font-weight:600}
+.windbox{display:flex;align-items:center;gap:16px}
+.compass{width:112px;height:112px;flex:none}
+.compass .ring{fill:none;stroke:var(--line);stroke-width:1.5}
+.compass .tick{stroke:var(--ink2);stroke-width:1;opacity:.5}
+.compass text{fill:var(--ink2);font:700 10px var(--body);text-anchor:middle}
+.compass .needle{fill:var(--accent);transform-origin:60px 60px;transition:transform 1s cubic-bezier(.2,.8,.2,1)}
+.meter{height:6px;border-radius:99px;background:var(--line);margin-top:12px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .8s}
+
+.strip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:8px;margin:0 -4px;padding-inline:4px;scrollbar-width:thin}
+.hr{flex:0 0 74px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;border-radius:16px;background:var(--accent-soft)}
+.hr.now{outline:1.5px solid var(--accent)}
+.hr .t{font-size:.76rem;color:var(--ink2);font-weight:600}
+.hr .i{font-size:1.25rem;color:var(--accent)}
+.hr .bar{width:6px;border-radius:99px;background:linear-gradient(var(--accent),transparent);opacity:.75}
+.hr .d{font-size:1.05rem;font-weight:700}
+.hr .p{font-size:.72rem;color:var(--ink2);min-height:1.1em}
+
+.days{display:flex;flex-direction:column}
+details.day{border-top:1px solid var(--line)}
+details.day:first-child{border-top:0}
+details.day summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1.3fr) 30px minmax(70px,1fr) auto;align-items:center;gap:14px;padding:13px 2px}
+details.day summary::-webkit-details-marker{display:none}
+.dn b{display:block;font-weight:600}
+.dn small{color:var(--ink2);font-size:.78rem;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.di{font-size:1.2rem;color:var(--accent);text-align:center}
+.track{position:relative;height:6px;border-radius:99px;background:var(--line)}
+.track i{position:absolute;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent));opacity:.85}
+.dt{display:flex;gap:10px;font-weight:600;min-width:84px;justify-content:flex-end}
+.dt span:last-child{color:var(--ink2);font-weight:500}
+.detail{padding:0 2px 16px;color:var(--ink2);font-size:.9rem;max-width:68ch}
+.pop{color:var(--accent);font-size:.74rem;font-weight:700}
+.note{padding:16px;border-radius:16px;background:var(--accent-soft);color:var(--ink2);font-size:.9rem;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.retry{border:0;background:var(--accent);color:var(--bg);font:600 .82rem var(--body);padding:7px 14px;border-radius:99px;cursor:pointer}
+.sk{height:84px;border-radius:16px;background:linear-gradient(90deg,var(--accent-soft),transparent,var(--accent-soft));background-size:200% 100%;animation:sh 1.6s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+footer{color:var(--ink2);font-size:.8rem;text-align:center;display:grid;gap:4px;padding-top:6px}
+footer a{color:var(--accent)}
+
+@media (max-width:760px){
+  .hero{grid-template-columns:1fr;padding:22px 20px;gap:18px}
+  .card{padding:18px;border-radius:20px}
+  .brand h1{font-size:1.45rem}
+  details.day summary{grid-template-columns:minmax(0,1fr) 28px auto;gap:10px}
+  .track{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="logo"><i class="fa-solid fa-cloud-sun"></i></div>
+      <div><h1>Champaign Weather</h1><p>Personal weather station · Champaign, Illinois</p></div>
+    </div>
+    <div class="status">
+      <span id="pill" class="pill"><i class="fa-solid fa-circle"></i><span id="pilltxt">Connecting</span></span>
+      <button id="refresh" class="icon-btn" aria-label="Refresh data"><i class="fa-solid fa-rotate"></i></button>
+    </div>
+  </header>
+
+  <section class="card hero" aria-label="Current conditions">
+    <div class="hero-main">
+      <i id="hico" class="fa-solid fa-cloud-sun hero-ico"></i>
+      <div>
+        <div class="temp num"><span id="temp">--</span><sup>°F</sup></div>
+        <p id="cond" class="cond"></p>
+        <p id="feels" class="feels">Feels like --°</p>
+      </div>
+    </div>
+    <div class="hero-side">
+      <div class="kv"><span><i class="fa-solid fa-arrow-up"></i> Today high</span><b id="hi" class="num">--°</b></div>
+      <div class="kv"><span><i class="fa-solid fa-arrow-down"></i> Today low</span><b id="lo" class="num">--°</b></div>
+      <div class="kv"><span><i class="fa-solid fa-droplet"></i> Humidity</span><b id="hum" class="num">--%</b></div>
+      <div class="kv"><span><i class="fa-solid fa-wind"></i> Wind</span><b id="wnd" class="num">--</b></div>
+    </div>
+  </section>
+
+  <section class="tiles">
+    <article class="card">
+      <h2><i class="fa-solid fa-wind"></i> Wind</h2>
+      <div class="windbox">
+        <svg class="compass" viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="ring" cx="60" cy="60" r="52"/>
+          <line class="tick" x1="60" y1="8" x2="60" y2="14"/><line class="tick" x1="60" y1="106" x2="60" y2="112"/>
+          <line class="tick" x1="8" y1="60" x2="14" y2="60"/><line class="tick" x1="106" y1="60" x2="112" y2="60"/>
+          <text x="60" y="27">N</text><text x="60" y="98">S</text><text x="20" y="64">W</text><text x="100" y="64">E</text>
+          <path id="needle" class="needle" d="M60 34 L67 64 L60 58 L53 64 Z"/>
+        </svg>
+        <div><div class="big num"><span id="ws">--</span><small>mph</small></div><p id="wdir" class="feels"></p></div>
+      </div>
+      <div class="rows">
+        <div class="row"><span>Gust</span><b id="gust" class="num">--</b></div>
+        <div class="row"><span>Max gust today</span><b id="mgust" class="num">--</b></div>
+      </div>
+    </article>
+
+    <article class="card">
+      <h2><i class="fa-solid fa-droplet"></i> Moisture</h2>
+      <div class="big num"><span id="hum2">--</span><small>% humidity</small></div>
+      <div class="meter"><i id="humbar" style="width:0"></i></div>
+      <div class="rows">
+        <div class="row"><span>Dew point</span><b id="dew" class="num">--</b></div>
+        <div class="row"><span>Feels like</span><b id="feels2" class="num">--</b></div>
+      </div>
+    </article>
+
+    <article class="card">
+      <h2><i class="fa-solid fa-cloud-rain"></i> Rain</h2>
+      <div class="big num"><span id="rtoday">--</span><small>in today</small></div>
+      <div class="rows">
+        <div class="row"><span>Rate / hour</span><b id="rrate" class="num">--</b></div>
+        <div class="row"><span>This week</span><b id="rweek" class="num">--</b></div>
+        <div class="row"><span>This month</span><b id="rmonth" class="num">--</b></div>
+        <div class="row"><span>This year</span><b id="ryear" class="num">--</b></div>
+      </div>
+    </article>
+
+    <article class="card">
+      <h2><i class="fa-solid fa-sun"></i> Sun &amp; air</h2>
+      <div class="big num"><span id="uv">--</span><small id="uvl">UV index</small></div>
+      <div class="meter"><i id="uvbar" style="width:0"></i></div>
+      <div class="rows">
+        <div class="row"><span>Solar radiation</span><b id="sol" class="num">--</b></div>
+        <div class="row" id="prow" hidden><span>Pressure</span><b id="pres" class="num">--</b></div>
+        <div class="row"><span>Last rain</span><b id="lrain">--</b></div>
+      </div>
+    </article>
+  </section>
+
+  <section class="card" aria-label="Hourly forecast">
+    <h2><i class="fa-regular fa-clock"></i> Next 24 hours</h2>
+    <div id="hourly" class="strip"><div class="sk" style="flex:1"></div></div>
+  </section>
+
+  <section class="card" aria-label="Seven day forecast">
+    <h2><i class="fa-regular fa-calendar"></i> 7-day forecast</h2>
+    <div id="daily" class="days"><div class="sk"></div></div>
+  </section>
+
+  <footer>
+    <p id="foot1"></p>
+    <p>Station data: Ambient Weather WS-5000 · Forecast: <a href="https://www.weather.gov/ilx/" target="_blank" rel="noopener">National Weather Service Lincoln, IL</a></p>
+  </footer>
+</div>
+
+<script>
+(function(){
+  var SLUG='3f3dc71c2d495ff75d73c49c6ace8a69';
+  var STATION='https://lightning.ambientweather.net/devices?public.slug='+SLUG;
+  var NWS_D='https://api.weather.gov/gridpoints/ILX/95,73/forecast';
+  var NWS_H='https://api.weather.gov/gridpoints/ILX/95,73/forecast/hourly';
+  var TZ='America/Chicago';
+  // Last reading saved when this page was built. Shown only when the live feed can't be reached from the viewer's frame.
+  var SNAP={dateutc:1797690360000,tempf:27.14,humidity:96,windspeedmph:0,windgustmph:2.01,maxdailygust:3.13,winddir:218,uv:0,solarradiation:49.17,hourlyrainin:0,dailyrainin:0,weeklyrainin:0.287,monthlyrainin:0.831,yearlyrainin:41.488,feelsLike:27.14,lastRain:1797624180000,hl:{tempf:{h:27.14,l:22.46}}};
+
+  var $=function(id){return document.getElementById(id)};
+  var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+  var r0=function(n){return Math.round(n)};
+  var has=function(n){return typeof n==='number'&&isFinite(n)};
+  var DIRS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+  var compass=function(d){return DIRS[Math.round(d/22.5)%16]};
+  var fmtT=function(ms,o){return new Intl.DateTimeFormat('en-US',Object.assign({timeZone:TZ},o)).format(new Date(ms))};
+
+  function getJSON(url){
+    var c=new AbortController(), t=setTimeout(function(){c.abort()},12000);
+    return fetch(url,{signal:c.signal,headers:{'Accept':'application/json'}}).then(function(r){
+      clearTimeout(t); if(!r.ok) throw new Error('HTTP '+r.status); return r.json();
+    },function(e){clearTimeout(t);throw e});
+  }
+
+  function dewF(tf,rh){
+    var c=(tf-32)*5/9, a=17.625, b=243.04, g=Math.log(rh/100)+a*c/(b+c);
+    return (b*g/(a-g))*9/5+32;
+  }
+  function uvLabel(u){return u<3?'Low':u<6?'Moderate':u<8?'High':u<11?'Very high':'Extreme'}
+
+  function iconFor(text,day){
+    var s=(text||'').toLowerCase();
+    if(/thunder|t-storm/.test(s)) return 'fa-cloud-bolt';
+    if(/snow|flurr|blizzard/.test(s)) return 'fa-snowflake';
+    if(/sleet|freezing|ice|wintry/.test(s)) return 'fa-icicles';
+    if(/shower|rain|drizzle/.test(s)) return /light|drizzle|slight|chance/.test(s)?'fa-cloud-rain':'fa-cloud-showers-heavy';
+    if(/fog|haze|mist|smoke/.test(s)) return 'fa-smog';
+    if(/windy|breezy/.test(s)&&!/cloud/.test(s)) return 'fa-wind';
+    if(/partly|mostly sunny|mostly clear|few clouds/.test(s)) return day?'fa-cloud-sun':'fa-cloud-moon';
+    if(/cloud|overcast/.test(s)) return 'fa-cloud';
+    return day?'fa-sun':'fa-moon';
+  }
+
+  function tone(t){
+    var h=t<20?212:t<40?200:t<58?172:t<75?120:t<88?40:10;
+    document.documentElement.style.setProperty('--hue',h);
+  }
+
+  var lastObs=0, live=false;
+
+  function renderStation(d,isLive){
+    live=isLive; lastObs=d.dateutc;
+    var hl=d.hl||{}, T=d.tempf;
+    $('temp').textContent=has(T)?r0(T):'--';
+    if(has(T)) tone(T);
+    var fl=has(d.feelsLike)?d.feelsLike:T;
+    $('feels').textContent='Feels like '+(has(fl)?r0(fl)+'°':'--');
+    $('feels2').textContent=has(fl)?r0(fl)+'°F':'--';
+    $('hi').textContent=hl.tempf&&has(hl.tempf.h)?r0(hl.tempf.h)+'°':'--°';
+    $('lo').textContent=hl.tempf&&has(hl.tempf.l)?r0(hl.tempf.l)+'°':'--°';
+    $('hum').textContent=has(d.humidity)?d.humidity+'%':'--%';
+    $('hum2').textContent=has(d.humidity)?d.humidity:'--';
+    $('humbar').style.width=(d.humidity||0)+'%';
+    var dp=has(d.dewPoint)?d.dewPoint:(has(T)&&has(d.humidity)&&d.humidity>0?dewF(T,d.humidity):null);
+    $('dew').textContent=dp!=null?r0(dp)+'°F':'--';
+    var ws=d.windspeedmph, wd=d.winddir;
+    $('ws').textContent=has(ws)?r0(ws):'--';
+    $('wnd').textContent=has(ws)?(ws<1?'Calm':r0(ws)+' mph '+(has(wd)?compass(wd):'')):'--';
+    $('wdir').textContent=has(wd)?(ws<1?'Calm · last from ':'From ')+compass(wd)+' ('+r0(wd)+'°)':'';
+    if(has(wd)) $('needle').style.transform='rotate('+((wd+180)%360)+'deg)';
+    $('gust').textContent=has(d.windgustmph)?r0(d.windgustmph)+' mph':'--';
+    $('mgust').textContent=has(d.maxdailygust)?r0(d.maxdailygust)+' mph':'--';
+    var inch=function(v){return has(v)?v.toFixed(2)+' in':'--'};
+    $('rtoday').textContent=has(d.dailyrainin)?d.dailyrainin.toFixed(2):'--';
+    $('rrate').textContent=inch(d.hourlyrainin);
+    $('rweek').textContent=inch(d.weeklyrainin);
+    $('rmonth').textContent=inch(d.monthlyrainin);
+    $('ryear').textContent=inch(d.yearlyrainin);
+    $('lrain').textContent=has(d.lastRain)?fmtT(d.lastRain,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'--';
+    $('uv').textContent=has(d.uv)?r0(d.uv):'--';
+    $('uvl').textContent=has(d.uv)?'UV · '+uvLabel(d.uv):'UV index';
+    $('uvbar').style.width=Math.min(100,(d.uv||0)/11*100)+'%';
+    $('sol').textContent=has(d.solarradiation)?r0(d.solarradiation)+' W/m²':'--';
+    var p=d.baromrelin;
+    $('prow').hidden=!has(p); if(has(p)) $('pres').textContent=p.toFixed(2)+' inHg';
+    tick();
+  }
+
+  function tick(){
+    var pill=$('pill'), txt=$('pilltxt');
+    if(!lastObs){return}
+    var mins=Math.max(0,Math.round((Date.now()-lastObs)/60000));
+    var ago=mins<1?'just now':mins<60?mins+' min ago':Math.round(mins/60)+' h ago';
+    var when=fmtT(lastObs,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
+    if(!live){pill.className='pill snap';txt.textContent='Saved reading · '+when}
+    else if(mins>20){pill.className='pill stale';txt.textContent='Station quiet · '+ago}
+    else{pill.className='pill live';txt.textContent='Live · '+ago}
+  }
+
+  function loadStation(){
+    return getJSON(STATION).then(function(j){
+      var dev=j.data&&j.data[0]; if(!dev||!dev.lastData) throw new Error('empty');
+      var d=dev.lastData, c=dev.info&&dev.info.coords&&dev.info.coords.coords;
+      $('foot1').textContent='Station '+(dev.info&&dev.info.name||'')+(c?' · '+c.lat.toFixed(3)+'°N, '+Math.abs(c.lon).toFixed(3)+'°W':'')+' · times in Central Time';
+      renderStation(d,true);
+    }).catch(function(){
+      $('foot1').textContent='The live station feed could not be reached from this view, so the last saved reading is shown. Forecasts load separately.';
+      renderStation(SNAP,false);
+    });
+  }
+
+  function failNote(el,what,fn){
+    el.innerHTML='<div class="note"><i class="fa-solid fa-triangle-exclamation"></i><span>'+esc(what)+' could not be loaded right now.</span><button class="retry">Try again</button></div>';
+    el.querySelector('.retry').onclick=fn;
+  }
+
+  function loadHourly(){
+    var el=$('hourly');
+    return getJSON(NWS_H).then(function(j){
+      var ps=(j.properties.periods||[]).slice(0,24);
+      if(!ps.length) throw new Error('none');
+      var temps=ps.map(function(p){return p.temperature}), mn=Math.min.apply(0,temps), mx=Math.max.apply(0,temps);
+      el.innerHTML=ps.map(function(p,i){
+        var t=p.temperature, h=mx===mn?36:20+(t-mn)/(mx-mn)*44;
+        var pop=p.probabilityOfPrecipitation&&p.probabilityOfPrecipitation.value;
+        var label=i===0?'Now':fmtT(p.startTime,{hour:'numeric'});
+        return '<div class="hr'+(i===0?' now':'')+'" title="'+esc(p.shortForecast)+'"><span class="t">'+esc(label)+'</span>'+
+          '<i class="fa-solid '+iconFor(p.shortForecast,p.isDaytime)+' i"></i>'+
+          '<span class="bar" style="height:'+h.toFixed(0)+'px"></span>'+
+          '<span class="d num">'+t+'°</span><span class="p num">'+(pop>=10?pop+'%':'')+'</span></div>';
+      }).join('');
+      var first=ps[0];
+      $('cond').textContent=first.shortForecast||'';
+      $('hico').className='fa-solid '+iconFor(first.shortForecast,first.isDaytime)+' hero-ico';
+    }).catch(function(){failNote(el,'The hourly forecast',loadHourly)});
+  }
+
+  function loadDaily(){
+    var el=$('daily');
+    return getJSON(NWS_D).then(function(j){
+      var ps=j.properties.periods||[]; if(!ps.length) throw new Error('none');
+      var days=[];
+      ps.forEach(function(p,i){
+        if(p.isDaytime){
+          var n=ps[i+1]&&!ps[i+1].isDaytime?ps[i+1]:null;
+          days.push({name:p.name,p:p,hi:p.temperature,lo:n?n.temperature:null,night:n});
+        }else if(i===0){
+          days.push({name:p.name,p:p,hi:null,lo:p.temperature,night:null});
+        }
+      });
+      var all=[]; days.forEach(function(d){if(d.hi!=null)all.push(d.hi);if(d.lo!=null)all.push(d.lo)});
+      var mn=Math.min.apply(0,all), mx=Math.max.apply(0,all), span=Math.max(1,mx-mn);
+      el.innerHTML=days.slice(0,7).map(function(d){
+        var a=d.hi!=null?d.hi:d.lo, b=d.lo!=null?d.lo:d.hi, lo=Math.min(a,b), hi=Math.max(a,b);
+        var left=((lo-mn)/span*100).toFixed(1), w=Math.max(6,(hi-lo)/span*100).toFixed(1);
+        var pop=d.p.probabilityOfPrecipitation&&d.p.probabilityOfPrecipitation.value;
+        var det=esc(d.p.detailedForecast)+(d.night?'<br><br><b>Night:</b> '+esc(d.night.detailedForecast):'');
+        return '<details class="day"><summary>'+
+          '<div class="dn"><b>'+esc(d.name)+(pop>=20?' <span class="pop"><i class="fa-solid fa-droplet"></i> '+pop+'%</span>':'')+'</b><small>'+esc(d.p.shortForecast)+'</small></div>'+
+          '<i class="fa-solid '+iconFor(d.p.shortForecast,d.p.isDaytime)+' di"></i>'+
+          '<div class="track"><i style="left:'+left+'%;width:'+w+'%"></i></div>'+
+          '<div class="dt num"><span>'+(d.hi!=null?d.hi+'°':'--')+'</span><span>'+(d.lo!=null?d.lo+'°':'')+'</span></div>'+
+          '</summary><p class="detail">'+det+'</p></details>';
+      }).join('');
+    }).catch(function(){failNote(el,'The 7-day forecast',loadDaily)});
+  }
+
+  function refreshAll(){
+    var b=$('refresh'); b.classList.add('spin');
+    Promise.all([loadStation(),loadHourly(),loadDaily()]).then(function(){b.classList.remove('spin')});
+  }
+  $('refresh').onclick=refreshAll;
+  refreshAll();
+  setInterval(loadStation,60000);
+  setInterval(function(){loadHourly();loadDaily()},15*60000);
+  setInterval(tick,30000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)refreshAll()});
+})();
+</script>
+
+</body>
+</html>
