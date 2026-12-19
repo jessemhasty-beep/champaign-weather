@@ -6,7 +6,7 @@
 </head>
 <body>
 <title>Champaign Weather</title>
-<meta name="claude:search" content="A live personal weather station page for Champaign, Illinois. Shows current temperature, wind compass, humidity, rain totals, UV and solar readings from an Ambient Weather station, plus the National Weather Service hourly and seven-day forecast. Elegant, responsive, light and dark themes; similar to Saratoga-Weather or Milton Weather pages.">
+<meta name="claude:search" content="A live personal weather station page for Champaign, Illinois. Shows current temperature, wind compass, humidity, rain totals, UV and solar readings from an Ambient Weather station, active National Weather Service alerts, daily record high and low almanac, and the NWS hourly and seven-day forecast. US or metric units, light and dark themes; similar to Saratoga-Weather or Milton Weather pages.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,7 +17,7 @@
 :root{
   --bg:#e8eff5; --card:#ffffffd9; --solid:#ffffff; --line:#0e1b2a17;
   --ink:#0e1b2a; --ink2:#4b5f73; --accent:#1b6d88; --accent-soft:#1b6d8820;
-  --hue:205; --gl:82%; --warn:#a96a12; --ok:#2b7a50;
+  --hue:205; --gl:82%; --warn:#a96a12; --ok:#2b7a50; --crit:#b42318;
   --shadow:0 14px 34px -16px #0f2a4440;
   --display:'Instrument Serif',Georgia,'Times New Roman',serif;
   --body:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;
@@ -27,13 +27,13 @@
   :root:not([data-theme="light"]){
     --bg:#09121b; --card:#122030d9; --solid:#122030; --line:#e8f0f71c;
     --ink:#e9f1f8; --ink2:#95aabd; --accent:#7ec9dd; --accent-soft:#7ec9dd22;
-    --gl:26%; --warn:#e2b24c; --ok:#6fcf97; --shadow:0 16px 36px -16px #000c; color-scheme:dark;
+    --gl:26%; --warn:#e2b24c; --ok:#6fcf97; --crit:#ff8f85; --shadow:0 16px 36px -16px #000c; color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
   --bg:#09121b; --card:#122030d9; --solid:#122030; --line:#e8f0f71c;
   --ink:#e9f1f8; --ink2:#95aabd; --accent:#7ec9dd; --accent-soft:#7ec9dd22;
-  --gl:26%; --warn:#e2b24c; --ok:#6fcf97; --shadow:0 16px 36px -16px #000c; color-scheme:dark;
+  --gl:26%; --warn:#e2b24c; --ok:#6fcf97; --crit:#ff8f85; --shadow:0 16px 36px -16px #000c; color-scheme:dark;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -125,6 +125,44 @@ details.day summary::-webkit-details-marker{display:none}
 footer{color:var(--ink2);font-size:.8rem;text-align:center;display:grid;gap:4px;padding-top:6px}
 footer a{color:var(--accent)}
 
+
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;background:var(--card);padding:3px}
+.seg button{border:0;background:none;color:var(--ink2);font:600 .76rem var(--body);padding:5px 12px;border-radius:999px;cursor:pointer;transition:background .2s,color .2s}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--bg)}
+.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.alerts{display:flex;flex-direction:column;gap:10px}
+.alertbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;border-radius:18px;background:var(--card);border:1px solid var(--line);font-size:.9rem;color:var(--ink2)}
+.alertbar>i{color:var(--ok)}
+.alertbar span{flex:1;min-width:180px}
+.alertbar a,.alerthead a{color:var(--accent);font-weight:600;text-decoration:none;white-space:nowrap}
+.alertbar a:hover,.alerthead a:hover{text-decoration:underline}
+.alerthead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:.74rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2);padding:0 4px}
+details.alert{--sev:var(--accent);border-radius:18px;border:1px solid color-mix(in srgb,var(--sev) 35%,transparent);background:color-mix(in srgb,var(--sev) 11%,var(--solid));box-shadow:var(--shadow)}
+details.alert.s2{--sev:var(--warn)} details.alert.s3{--sev:var(--crit)}
+details.alert summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:14px;padding:14px 16px}
+details.alert summary::-webkit-details-marker{display:none}
+details.alert summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:18px}
+.achip{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--sev) 20%,transparent);color:var(--sev);flex:none}
+.atxt{min-width:0;flex:1}
+.atxt b{display:block;font-weight:700}
+.atxt small{color:var(--ink2);font-size:.8rem}
+.asev{font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--sev);white-space:nowrap}
+.abody{padding:0 18px 18px;font-size:.88rem;color:var(--ink2);display:grid;gap:10px;max-width:80ch}
+.abody p{white-space:pre-line}
+.abody .ins{color:var(--ink)}
+
+.rec{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:var(--accent-soft)}
+.rec+.rec{margin-top:10px}
+.rec>i{font-size:1.1rem;color:var(--accent);width:22px;text-align:center}
+.rec div{flex:1;min-width:0}
+.rec span{display:block;font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2)}
+.rec b{font-family:var(--display);font-weight:400;font-size:2rem;line-height:1.1}
+.rec em{font-style:normal;font-weight:700;font-size:.85rem;color:var(--ink2)}
+.almsrc{font-size:.76rem;color:var(--ink2);margin-top:12px}
+
+.globe{display:flex;justify-content:center;max-width:100%;overflow:hidden;padding-top:10px;min-height:40px}
+
 @media (max-width:760px){
   .hero{grid-template-columns:1fr;padding:22px 20px;gap:18px}
   .card{padding:18px;border-radius:20px}
@@ -142,16 +180,19 @@ footer a{color:var(--accent)}
       <div><h1>Champaign Weather</h1><p>Personal weather station · Champaign, Illinois</p></div>
     </div>
     <div class="status">
+      <div class="seg" role="group" aria-label="Units"><button id="u-us" type="button" aria-pressed="true">US</button><button id="u-met" type="button" aria-pressed="false">Metric</button></div>
       <span id="pill" class="pill"><i class="fa-solid fa-circle"></i><span id="pilltxt">Connecting</span></span>
       <button id="refresh" class="icon-btn" aria-label="Refresh data"><i class="fa-solid fa-rotate"></i></button>
     </div>
   </header>
 
+  <section id="alerts" class="alerts" aria-label="Weather alerts" aria-live="polite"></section>
+
   <section class="card hero" aria-label="Current conditions">
     <div class="hero-main">
       <i id="hico" class="fa-solid fa-cloud-sun hero-ico"></i>
       <div>
-        <div class="temp num"><span id="temp">--</span><sup>°F</sup></div>
+        <div class="temp num"><span id="temp">--</span><sup id="tu">°F</sup></div>
         <p id="cond" class="cond"></p>
         <p id="feels" class="feels">Feels like --°</p>
       </div>
@@ -175,7 +216,7 @@ footer a{color:var(--accent)}
           <text x="60" y="27">N</text><text x="60" y="98">S</text><text x="20" y="64">W</text><text x="100" y="64">E</text>
           <path id="needle" class="needle" d="M60 34 L67 64 L60 58 L53 64 Z"/>
         </svg>
-        <div><div class="big num"><span id="ws">--</span><small>mph</small></div><p id="wdir" class="feels"></p></div>
+        <div><div class="big num"><span id="ws">--</span><small id="wsu">mph</small></div><p id="wdir" class="feels"></p></div>
       </div>
       <div class="rows">
         <div class="row"><span>Gust</span><b id="gust" class="num">--</b></div>
@@ -195,7 +236,7 @@ footer a{color:var(--accent)}
 
     <article class="card">
       <h2><i class="fa-solid fa-cloud-rain"></i> Rain</h2>
-      <div class="big num"><span id="rtoday">--</span><small>in today</small></div>
+      <div class="big num"><span id="rtoday">--</span><small id="rtu">in today</small></div>
       <div class="rows">
         <div class="row"><span>Rate / hour</span><b id="rrate" class="num">--</b></div>
         <div class="row"><span>This week</span><b id="rweek" class="num">--</b></div>
@@ -214,6 +255,11 @@ footer a{color:var(--accent)}
         <div class="row"><span>Last rain</span><b id="lrain">--</b></div>
       </div>
     </article>
+
+    <article class="card">
+      <h2><i class="fa-solid fa-clock-rotate-left"></i> <span id="almtitle">Almanac</span></h2>
+      <div id="alm"><div class="sk" style="height:140px"></div></div>
+    </article>
   </section>
 
   <section class="card" aria-label="Hourly forecast">
@@ -227,8 +273,9 @@ footer a{color:var(--accent)}
   </section>
 
   <footer>
+    <div class="globe"><script async src="https://revolvermaps2.com/visitor-analytics/globe-v1.js?v=atlas2" data-style="satellite" data-site="pe5d6iu4kyzs" data-size="400" data-mode="night" data-day="e3f6feff7ebddcff122456ff831653ff409dcffff0faff00061939ff" data-night="051e42ff158bb4ffffb63fff69ffbfff3ed8ffff02132900e9f7ffff"></script></div>
     <p id="foot1"></p>
-    <p>Station data: Ambient Weather WS-5000 · Forecast: <a href="https://www.weather.gov/ilx/" target="_blank" rel="noopener">National Weather Service Lincoln, IL</a></p>
+    <p>Station data: Ambient Weather WS-5000 · Forecast and alerts: <a href="https://www.weather.gov/ilx/" target="_blank" rel="noopener">National Weather Service Lincoln, IL</a> · Records: <a href="https://www.rcc-acis.org/" target="_blank" rel="noopener">ACIS / Midwestern Regional Climate Center</a></p>
   </footer>
 </div>
 
@@ -238,20 +285,40 @@ footer a{color:var(--accent)}
   var STATION='https://lightning.ambientweather.net/devices?public.slug='+SLUG;
   var NWS_D='https://api.weather.gov/gridpoints/ILX/95,73/forecast';
   var NWS_H='https://api.weather.gov/gridpoints/ILX/95,73/forecast/hourly';
+  var ALERTS='https://api.weather.gov/alerts/active?point=40.1140,-88.2558';
+  var ALERT_PAGE='https://forecast.weather.gov/MapClick.php?lat=40.1140&lon=-88.2558#hazards';
+  var ACIS='https://data.rcc-acis.org/StnData';
+  var REC_STATIONS=[{sid:'118740',name:'Champaign 3S'},{sid:'USW00094870',name:'Willard Airport (KCMI)'}];
   var TZ='America/Chicago';
   // Last reading saved when this page was built. Shown only when the live feed can't be reached from the viewer's frame.
   var SNAP={dateutc:1797690360000,tempf:27.14,humidity:96,windspeedmph:0,windgustmph:2.01,maxdailygust:3.13,winddir:218,uv:0,solarradiation:49.17,hourlyrainin:0,dailyrainin:0,weeklyrainin:0.287,monthlyrainin:0.831,yearlyrainin:41.488,feelsLike:27.14,lastRain:1797624180000,hl:{tempf:{h:27.14,l:22.46}}};
 
+  var S={station:null,live:false,hourly:null,days:null,alerts:null,alm:null,almErr:false};
+  var sys='us';
+  try{ if(localStorage.getItem('cwx-units')==='metric') sys='metric'; }catch(e){}
+
   var $=function(id){return document.getElementById(id)};
-  var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+  var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
   var r0=function(n){return Math.round(n)};
   var has=function(n){return typeof n==='number'&&isFinite(n)};
   var DIRS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
   var compass=function(d){return DIRS[Math.round(d/22.5)%16]};
   var fmtT=function(ms,o){return new Intl.DateTimeFormat('en-US',Object.assign({timeZone:TZ},o)).format(new Date(ms))};
 
+  /* ---- unit helpers (all source data is US units) ---- */
+  var met=function(){return sys==='metric'};
+  var tN=function(f){return has(f)?r0(met()?(f-32)*5/9:f):null};
+  var tS=function(f){var v=tN(f);return v==null?'--':String(v)};           // number only
+  var tD=function(f){var v=tN(f);return v==null?'--°':v+'°'};               // 45°
+  var tU=function(f){var v=tN(f);return v==null?'--':v+(met()?'°C':'°F')}; // 45°F
+  var wN=function(m){return met()?m*1.609344:m};
+  var wU=function(){return met()?'km/h':'mph'};
+  var rN=function(i){return met()?i*25.4:i};
+  var rS=function(i){return has(i)?rN(i).toFixed(met()?1:2):'--'};
+  var rU=function(){return met()?'mm':'in'};
+
   function getJSON(url){
-    var c=new AbortController(), t=setTimeout(function(){c.abort()},12000);
+    var c=new AbortController(), t=setTimeout(function(){c.abort()},15000);
     return fetch(url,{signal:c.signal,headers:{'Accept':'application/json'}}).then(function(r){
       clearTimeout(t); if(!r.ok) throw new Error('HTTP '+r.status); return r.json();
     },function(e){clearTimeout(t);throw e});
@@ -275,59 +342,65 @@ footer a{color:var(--accent)}
     if(/cloud|overcast/.test(s)) return 'fa-cloud';
     return day?'fa-sun':'fa-moon';
   }
-
   function tone(t){
     var h=t<20?212:t<40?200:t<58?172:t<75?120:t<88?40:10;
     document.documentElement.style.setProperty('--hue',h);
   }
+  function failNote(el,what,fn){
+    el.innerHTML='<div class="note"><i class="fa-solid fa-triangle-exclamation"></i><span>'+esc(what)+' could not be loaded right now.</span><button class="retry" type="button">Try again</button></div>';
+    el.querySelector('.retry').onclick=fn;
+  }
 
-  var lastObs=0, live=false;
-
-  function renderStation(d,isLive){
-    live=isLive; lastObs=d.dateutc;
+  /* ---- station ---- */
+  function renderStation(){
+    var d=S.station; if(!d) return;
     var hl=d.hl||{}, T=d.tempf;
-    $('temp').textContent=has(T)?r0(T):'--';
+    $('tu').textContent=met()?'°C':'°F';
+    $('temp').textContent=tS(T);
     if(has(T)) tone(T);
     var fl=has(d.feelsLike)?d.feelsLike:T;
-    $('feels').textContent='Feels like '+(has(fl)?r0(fl)+'°':'--');
-    $('feels2').textContent=has(fl)?r0(fl)+'°F':'--';
-    $('hi').textContent=hl.tempf&&has(hl.tempf.h)?r0(hl.tempf.h)+'°':'--°';
-    $('lo').textContent=hl.tempf&&has(hl.tempf.l)?r0(hl.tempf.l)+'°':'--°';
+    $('feels').textContent='Feels like '+tD(fl);
+    $('feels2').textContent=tU(fl);
+    $('hi').textContent=hl.tempf?tD(hl.tempf.h):'--°';
+    $('lo').textContent=hl.tempf?tD(hl.tempf.l):'--°';
     $('hum').textContent=has(d.humidity)?d.humidity+'%':'--%';
     $('hum2').textContent=has(d.humidity)?d.humidity:'--';
     $('humbar').style.width=(d.humidity||0)+'%';
     var dp=has(d.dewPoint)?d.dewPoint:(has(T)&&has(d.humidity)&&d.humidity>0?dewF(T,d.humidity):null);
-    $('dew').textContent=dp!=null?r0(dp)+'°F':'--';
+    $('dew').textContent=dp!=null?tU(dp):'--';
     var ws=d.windspeedmph, wd=d.winddir;
-    $('ws').textContent=has(ws)?r0(ws):'--';
-    $('wnd').textContent=has(ws)?(ws<1?'Calm':r0(ws)+' mph '+(has(wd)?compass(wd):'')):'--';
+    $('wsu').textContent=wU();
+    $('ws').textContent=has(ws)?r0(wN(ws)):'--';
+    $('wnd').textContent=has(ws)?(ws<1?'Calm':r0(wN(ws))+' '+wU()+' '+(has(wd)?compass(wd):'')):'--';
     $('wdir').textContent=has(wd)?(ws<1?'Calm · last from ':'From ')+compass(wd)+' ('+r0(wd)+'°)':'';
     if(has(wd)) $('needle').style.transform='rotate('+((wd+180)%360)+'deg)';
-    $('gust').textContent=has(d.windgustmph)?r0(d.windgustmph)+' mph':'--';
-    $('mgust').textContent=has(d.maxdailygust)?r0(d.maxdailygust)+' mph':'--';
-    var inch=function(v){return has(v)?v.toFixed(2)+' in':'--'};
-    $('rtoday').textContent=has(d.dailyrainin)?d.dailyrainin.toFixed(2):'--';
-    $('rrate').textContent=inch(d.hourlyrainin);
-    $('rweek').textContent=inch(d.weeklyrainin);
-    $('rmonth').textContent=inch(d.monthlyrainin);
-    $('ryear').textContent=inch(d.yearlyrainin);
+    $('gust').textContent=has(d.windgustmph)?r0(wN(d.windgustmph))+' '+wU():'--';
+    $('mgust').textContent=has(d.maxdailygust)?r0(wN(d.maxdailygust))+' '+wU():'--';
+    var amt=function(v){return has(v)?rS(v)+' '+rU():'--'};
+    $('rtu').textContent=rU()+' today';
+    $('rtoday').textContent=rS(d.dailyrainin);
+    $('rrate').textContent=amt(d.hourlyrainin)+(has(d.hourlyrainin)?'/h':'');
+    $('rweek').textContent=amt(d.weeklyrainin);
+    $('rmonth').textContent=amt(d.monthlyrainin);
+    $('ryear').textContent=amt(d.yearlyrainin);
     $('lrain').textContent=has(d.lastRain)?fmtT(d.lastRain,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'--';
     $('uv').textContent=has(d.uv)?r0(d.uv):'--';
     $('uvl').textContent=has(d.uv)?'UV · '+uvLabel(d.uv):'UV index';
     $('uvbar').style.width=Math.min(100,(d.uv||0)/11*100)+'%';
     $('sol').textContent=has(d.solarradiation)?r0(d.solarradiation)+' W/m²':'--';
     var p=d.baromrelin;
-    $('prow').hidden=!has(p); if(has(p)) $('pres').textContent=p.toFixed(2)+' inHg';
+    $('prow').hidden=!has(p);
+    if(has(p)) $('pres').textContent=met()?r0(p*33.8639)+' hPa':p.toFixed(2)+' inHg';
     tick();
   }
 
   function tick(){
-    var pill=$('pill'), txt=$('pilltxt');
-    if(!lastObs){return}
-    var mins=Math.max(0,Math.round((Date.now()-lastObs)/60000));
+    var d=S.station; if(!d) return;
+    var pill=$('pill'), txt=$('pilltxt'), obs=d.dateutc;
+    var mins=Math.max(0,Math.round((Date.now()-obs)/60000));
     var ago=mins<1?'just now':mins<60?mins+' min ago':Math.round(mins/60)+' h ago';
-    var when=fmtT(lastObs,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
-    if(!live){pill.className='pill snap';txt.textContent='Saved reading · '+when}
+    var when=fmtT(obs,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
+    if(!S.live){pill.className='pill snap';txt.textContent='Saved reading · '+when}
     else if(mins>20){pill.className='pill stale';txt.textContent='Station quiet · '+ago}
     else{pill.className='pill live';txt.textContent='Live · '+ago}
   }
@@ -335,43 +408,58 @@ footer a{color:var(--accent)}
   function loadStation(){
     return getJSON(STATION).then(function(j){
       var dev=j.data&&j.data[0]; if(!dev||!dev.lastData) throw new Error('empty');
-      var d=dev.lastData, c=dev.info&&dev.info.coords&&dev.info.coords.coords;
+      var c=dev.info&&dev.info.coords&&dev.info.coords.coords;
       $('foot1').textContent='Station '+(dev.info&&dev.info.name||'')+(c?' · '+c.lat.toFixed(3)+'°N, '+Math.abs(c.lon).toFixed(3)+'°W':'')+' · times in Central Time';
-      renderStation(d,true);
+      S.station=dev.lastData; S.live=true; renderStation();
     }).catch(function(){
+      if(S.live) return;
       $('foot1').textContent='The live station feed could not be reached from this view, so the last saved reading is shown. Forecasts load separately.';
-      renderStation(SNAP,false);
+      S.station=SNAP; S.live=false; renderStation();
     });
   }
 
-  function failNote(el,what,fn){
-    el.innerHTML='<div class="note"><i class="fa-solid fa-triangle-exclamation"></i><span>'+esc(what)+' could not be loaded right now.</span><button class="retry">Try again</button></div>';
-    el.querySelector('.retry').onclick=fn;
+  /* ---- forecasts ---- */
+  function renderHourly(){
+    var ps=S.hourly, el=$('hourly'); if(!ps) return;
+    var temps=ps.map(function(p){return p.temperature}), mn=Math.min.apply(0,temps), mx=Math.max.apply(0,temps);
+    el.innerHTML=ps.map(function(p,i){
+      var t=p.temperature, h=mx===mn?36:20+(t-mn)/(mx-mn)*44;
+      var pop=p.probabilityOfPrecipitation&&p.probabilityOfPrecipitation.value;
+      var label=i===0?'Now':fmtT(p.startTime,{hour:'numeric'});
+      return '<div class="hr'+(i===0?' now':'')+'" title="'+esc(p.shortForecast)+'"><span class="t">'+esc(label)+'</span>'+
+        '<i class="fa-solid '+iconFor(p.shortForecast,p.isDaytime)+' i"></i>'+
+        '<span class="bar" style="height:'+h.toFixed(0)+'px"></span>'+
+        '<span class="d num">'+tD(t)+'</span><span class="p num">'+(pop>=10?pop+'%':'')+'</span></div>';
+    }).join('');
+    var first=ps[0];
+    $('cond').textContent=first.shortForecast||'';
+    $('hico').className='fa-solid '+iconFor(first.shortForecast,first.isDaytime)+' hero-ico';
   }
-
   function loadHourly(){
-    var el=$('hourly');
     return getJSON(NWS_H).then(function(j){
-      var ps=(j.properties.periods||[]).slice(0,24);
-      if(!ps.length) throw new Error('none');
-      var temps=ps.map(function(p){return p.temperature}), mn=Math.min.apply(0,temps), mx=Math.max.apply(0,temps);
-      el.innerHTML=ps.map(function(p,i){
-        var t=p.temperature, h=mx===mn?36:20+(t-mn)/(mx-mn)*44;
-        var pop=p.probabilityOfPrecipitation&&p.probabilityOfPrecipitation.value;
-        var label=i===0?'Now':fmtT(p.startTime,{hour:'numeric'});
-        return '<div class="hr'+(i===0?' now':'')+'" title="'+esc(p.shortForecast)+'"><span class="t">'+esc(label)+'</span>'+
-          '<i class="fa-solid '+iconFor(p.shortForecast,p.isDaytime)+' i"></i>'+
-          '<span class="bar" style="height:'+h.toFixed(0)+'px"></span>'+
-          '<span class="d num">'+t+'°</span><span class="p num">'+(pop>=10?pop+'%':'')+'</span></div>';
-      }).join('');
-      var first=ps[0];
-      $('cond').textContent=first.shortForecast||'';
-      $('hico').className='fa-solid '+iconFor(first.shortForecast,first.isDaytime)+' hero-ico';
-    }).catch(function(){failNote(el,'The hourly forecast',loadHourly)});
+      var ps=(j.properties.periods||[]).slice(0,24); if(!ps.length) throw new Error('none');
+      S.hourly=ps; renderHourly();
+    }).catch(function(){ if(!S.hourly) failNote($('hourly'),'The hourly forecast',loadHourly); });
   }
 
+  function renderDaily(){
+    var days=S.days, el=$('daily'); if(!days) return;
+    var all=[]; days.forEach(function(d){if(d.hi!=null)all.push(d.hi);if(d.lo!=null)all.push(d.lo)});
+    var mn=Math.min.apply(0,all), mx=Math.max.apply(0,all), span=Math.max(1,mx-mn);
+    el.innerHTML=days.slice(0,7).map(function(d){
+      var a=d.hi!=null?d.hi:d.lo, b=d.lo!=null?d.lo:d.hi, lo=Math.min(a,b), hi=Math.max(a,b);
+      var left=((lo-mn)/span*100).toFixed(1), w=Math.max(6,(hi-lo)/span*100).toFixed(1);
+      var pop=d.p.probabilityOfPrecipitation&&d.p.probabilityOfPrecipitation.value;
+      var det=esc(d.p.detailedForecast)+(d.night?'<br><br><b>Night:</b> '+esc(d.night.detailedForecast):'');
+      return '<details class="day"><summary>'+
+        '<div class="dn"><b>'+esc(d.name)+(pop>=20?' <span class="pop"><i class="fa-solid fa-droplet"></i> '+pop+'%</span>':'')+'</b><small>'+esc(d.p.shortForecast)+'</small></div>'+
+        '<i class="fa-solid '+iconFor(d.p.shortForecast,d.p.isDaytime)+' di"></i>'+
+        '<div class="track"><i style="left:'+left+'%;width:'+w+'%"></i></div>'+
+        '<div class="dt num"><span>'+(d.hi!=null?tD(d.hi):'--')+'</span><span>'+(d.lo!=null?tD(d.lo):'')+'</span></div>'+
+        '</summary><p class="detail">'+det+(met()?'<br><br><i>Wind and rain amounts in the text above are in US units (mph, inches).</i>':'')+'</p></details>';
+    }).join('');
+  }
   function loadDaily(){
-    var el=$('daily');
     return getJSON(NWS_D).then(function(j){
       var ps=j.properties.periods||[]; if(!ps.length) throw new Error('none');
       var days=[];
@@ -383,31 +471,115 @@ footer a{color:var(--accent)}
           days.push({name:p.name,p:p,hi:null,lo:p.temperature,night:null});
         }
       });
-      var all=[]; days.forEach(function(d){if(d.hi!=null)all.push(d.hi);if(d.lo!=null)all.push(d.lo)});
-      var mn=Math.min.apply(0,all), mx=Math.max.apply(0,all), span=Math.max(1,mx-mn);
-      el.innerHTML=days.slice(0,7).map(function(d){
-        var a=d.hi!=null?d.hi:d.lo, b=d.lo!=null?d.lo:d.hi, lo=Math.min(a,b), hi=Math.max(a,b);
-        var left=((lo-mn)/span*100).toFixed(1), w=Math.max(6,(hi-lo)/span*100).toFixed(1);
-        var pop=d.p.probabilityOfPrecipitation&&d.p.probabilityOfPrecipitation.value;
-        var det=esc(d.p.detailedForecast)+(d.night?'<br><br><b>Night:</b> '+esc(d.night.detailedForecast):'');
-        return '<details class="day"><summary>'+
-          '<div class="dn"><b>'+esc(d.name)+(pop>=20?' <span class="pop"><i class="fa-solid fa-droplet"></i> '+pop+'%</span>':'')+'</b><small>'+esc(d.p.shortForecast)+'</small></div>'+
-          '<i class="fa-solid '+iconFor(d.p.shortForecast,d.p.isDaytime)+' di"></i>'+
-          '<div class="track"><i style="left:'+left+'%;width:'+w+'%"></i></div>'+
-          '<div class="dt num"><span>'+(d.hi!=null?d.hi+'°':'--')+'</span><span>'+(d.lo!=null?d.lo+'°':'')+'</span></div>'+
-          '</summary><p class="detail">'+det+'</p></details>';
-      }).join('');
-    }).catch(function(){failNote(el,'The 7-day forecast',loadDaily)});
+      S.days=days; renderDaily();
+    }).catch(function(){ if(!S.days) failNote($('daily'),'The 7-day forecast',loadDaily); });
   }
+
+  /* ---- alerts ---- */
+  var SEV={Extreme:3,Severe:3,Moderate:2,Minor:1,Unknown:1};
+  function alertIcon(ev){
+    var s=(ev||'').toLowerCase();
+    if(/tornado/.test(s)) return 'fa-tornado';
+    if(/flood/.test(s)) return 'fa-water';
+    if(/winter|snow|blizzard|ice|sleet|freez|frost/.test(s)) return 'fa-snowflake';
+    if(/thunder/.test(s)) return 'fa-cloud-bolt';
+    if(/wind/.test(s)) return 'fa-wind';
+    if(/heat/.test(s)) return 'fa-temperature-arrow-up';
+    if(/cold|chill/.test(s)) return 'fa-temperature-arrow-down';
+    if(/fog|smoke|air quality/.test(s)) return 'fa-smog';
+    return 'fa-triangle-exclamation';
+  }
+  var LINK='<a href="'+ALERT_PAGE+'" target="_blank" rel="noopener">NWS alert page <i class="fa-solid fa-arrow-up-right-from-square"></i></a>';
+  function renderAlerts(){
+    var el=$('alerts'), list=S.alerts; if(!list) return;
+    if(!list.length){
+      el.innerHTML='<div class="alertbar"><i class="fa-solid fa-circle-check"></i><span>No active weather alerts for Champaign County.</span>'+LINK+'</div>';
+      return;
+    }
+    list=list.slice().sort(function(a,b){return (SEV[b.severity]||1)-(SEV[a.severity]||1)}).slice(0,8);
+    el.innerHTML='<div class="alerthead"><span>'+list.length+' active alert'+(list.length>1?'s':'')+' · Champaign County</span>'+LINK+'</div>'+
+      list.map(function(a,i){
+        var s=SEV[a.severity]||1, end=a.ends||a.expires, until=end?'Until '+fmtT(Date.parse(end),{weekday:'short',hour:'numeric',minute:'2-digit'}):'';
+        return '<details class="alert s'+s+'"'+(i===0?' open':'')+'><summary><span class="achip"><i class="fa-solid '+alertIcon(a.event)+'"></i></span>'+
+          '<span class="atxt"><b>'+esc(a.event)+'</b><small>'+esc(until)+(a.senderName?' · '+esc(a.senderName):'')+'</small></span>'+
+          '<span class="asev">'+esc(a.severity||'')+'</span></summary>'+
+          '<div class="abody">'+(a.headline?'<p><b>'+esc(a.headline)+'</b></p>':'')+(a.description?'<p>'+esc(a.description)+'</p>':'')+(a.instruction?'<p class="ins"><b>What to do:</b> '+esc(a.instruction)+'</p>':'')+'</div></details>';
+      }).join('');
+  }
+  function loadAlerts(){
+    return getJSON(ALERTS).then(function(j){
+      S.alerts=(j.features||[]).map(function(f){return f.properties||{}}); renderAlerts();
+    }).catch(function(){
+      if(S.alerts===null) $('alerts').innerHTML='<div class="alertbar"><i class="fa-solid fa-triangle-exclamation" style="color:var(--warn)"></i><span>Weather alerts could not be loaded right now.</span>'+LINK+'</div>';
+    });
+  }
+
+  /* ---- almanac: daily records, Champaign 3S (since 1888) and Willard Airport (since 1997) ---- */
+  function mdToday(){return fmtT(Date.now(),{month:'2-digit',day:'2-digit'}).replace('/','-')}
+  function pickSmry(x){while(Array.isArray(x)&&Array.isArray(x[0])) x=x[0]; return x}
+  function recQuery(sid,md){
+    var g=['year',md,md];
+    var q={sid:sid,sdate:'por',edate:'por',elems:[
+      {name:'maxt',interval:'yly',duration:'yly',smry:{reduce:'max',add:'date'},smry_only:1,groupby:g},
+      {name:'mint',interval:'yly',duration:'yly',smry:{reduce:'min',add:'date'},smry_only:1,groupby:g}]};
+    return getJSON(ACIS+'?params='+encodeURIComponent(JSON.stringify(q))).then(function(j){
+      var out=[0,1].map(function(i){
+        var s=pickSmry(j.smry&&j.smry[i]); if(!s) return null;
+        var v=parseFloat(s[0]); if(!isFinite(v)) return null;
+        return {v:v,y:String(s[1]||'').slice(0,4)};
+      });
+      return {hi:out[0],lo:out[1]};
+    });
+  }
+  function loadAlmanac(){
+    var md=mdToday();
+    var jobs=REC_STATIONS.map(function(st){return recQuery(st.sid,md).then(function(r){r.name=st.name;return r},function(){return null})});
+    return Promise.all(jobs).then(function(rs){
+      rs=rs.filter(Boolean); if(!rs.length) throw new Error('none');
+      var hi=null, lo=null;
+      rs.forEach(function(r){
+        if(r.hi&&(!hi||r.hi.v>hi.v)) hi=r.hi;
+        if(r.lo&&(!lo||r.lo.v<lo.v)) lo=r.lo;
+      });
+      if(!hi&&!lo) throw new Error('none');
+      S.alm={hi:hi,lo:lo,md:md,src:rs.map(function(r){return r.name}).join(' & ')};
+      S.almErr=false; renderAlmanac();
+    }).catch(function(){ if(!S.alm){S.almErr=true; failNote($('alm'),'The almanac records',loadAlmanac);} });
+  }
+  function renderAlmanac(){
+    var a=S.alm, el=$('alm'); if(!a) return;
+    var mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], p=a.md.split('-');
+    $('almtitle').textContent='Records · '+mo[+p[0]-1]+' '+(+p[1]);
+    var row=function(icon,label,r){return '<div class="rec"><i class="fa-solid '+icon+'"></i><div><span>'+label+'</span><b class="num">'+(r?tU(r.v):'--')+'</b></div><em>'+(r?esc(r.y):'')+'</em></div>'};
+    el.innerHTML=row('fa-temperature-arrow-up','Record high',a.hi)+row('fa-temperature-arrow-down','Record low',a.lo)+
+      '<p class="almsrc">Warmest and coldest on this date: '+esc(a.src)+'.</p>';
+  }
+
+  /* ---- units + refresh ---- */
+  function renderAll(){renderStation();renderHourly();renderDaily();renderAlmanac()}
+  function setUnits(next){
+    sys=next;
+    try{localStorage.setItem('cwx-units',sys)}catch(e){}
+    $('u-us').setAttribute('aria-pressed',String(sys==='us'));
+    $('u-met').setAttribute('aria-pressed',String(sys==='metric'));
+    document.documentElement.lang='en';
+    renderAll();
+  }
+  $('u-us').onclick=function(){setUnits('us')};
+  $('u-met').onclick=function(){setUnits('metric')};
+  $('u-us').setAttribute('aria-pressed',String(sys==='us'));
+  $('u-met').setAttribute('aria-pressed',String(sys==='metric'));
 
   function refreshAll(){
     var b=$('refresh'); b.classList.add('spin');
-    Promise.all([loadStation(),loadHourly(),loadDaily()]).then(function(){b.classList.remove('spin')});
+    Promise.all([loadStation(),loadHourly(),loadDaily(),loadAlerts(),loadAlmanac()]).then(function(){b.classList.remove('spin')});
   }
   $('refresh').onclick=refreshAll;
   refreshAll();
   setInterval(loadStation,60000);
+  setInterval(loadAlerts,5*60000);
   setInterval(function(){loadHourly();loadDaily()},15*60000);
+  setInterval(loadAlmanac,6*3600000);
   setInterval(tick,30000);
   document.addEventListener('visibilitychange',function(){if(!document.hidden)refreshAll()});
 })();
